@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="glass-effect" style="max-width: 600px; margin: 0 auto; padding: 2.5rem; border-radius: 16px;">
+        <h2 class="text-center mb-1"><i class="fa-solid fa-comment-dots" style="color: var(--accent-tertiary);"></i> Share Your Feedback</h2>
+        <p class="text-center text-muted mb-2">How accurate was your Career Recommendation?</p>
+
+        <form id="feedback-form">
+            <div class="form-group text-center">
+                <label class="form-label" style="font-size: 1.2rem; margin-bottom: 1rem;">Rate the recommendation out of 5</label>
+                <div style="font-size: 2rem; color: var(--text-muted); display: flex; justify-content: center; gap: 0.5rem; cursor: pointer;" id="star-rating">
+                    <i class="fa-solid fa-star star-btn" data-val="1"></i>
+                    <i class="fa-solid fa-star star-btn" data-val="2"></i>
+                    <i class="fa-solid fa-star star-btn" data-val="3"></i>
+                    <i class="fa-solid fa-star star-btn" data-val="4"></i>
+                    <i class="fa-solid fa-star star-btn" data-val="5"></i>
+                </div>
+                <input type="hidden" id="rating-val" required>
+            </div>
+
+            <div class="form-group mt-2">
+                <label class="form-label">Additional Comments (Optional)</label>
+                <textarea class="form-control" id="comments-val" rows="4" placeholder="Tell us more about how we can improve..."></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Submit Feedback</button>
+            <a href="/dashboard" class="btn btn-outline mt-1" style="width: 100%;">Back to Dashboard</a>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Star Rating Logic
+    const stars = document.querySelectorAll('.star-btn');
+    const ratingInput = document.getElementById('rating-val');
+
+    stars.forEach(star => {
+        star.addEventListener('click', (e) => {
+            const val = parseInt(e.target.getAttribute('data-val'));
+            ratingInput.value = val;
+            
+            stars.forEach((s, idx) => {
+                if(idx < val) s.style.color = 'var(--warning)';
+                else s.style.color = 'var(--text-muted)';
+            });
+        });
+    });
+
+    // Form Submission Logic
+    document.getElementById('feedback-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const rating = ratingInput.value;
+        const comments = document.getElementById('comments-val').value;
+        
+        if(!rating) {
+            showToast('Please provide a rating before submitting.', 'warning');
+            return;
+        }
+
+        try {
+            const res = await fetch('/api/feedback', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ rating, comments })
+            });
+            const data = await res.json();
+            
+            if(res.ok) {
+                showToast(data.message, 'success');
+                setTimeout(() => {
+                    window.location.href = '/dashboard';
+                }, 1500);
+            } else {
+                showToast(data.error || 'Failed to submit feedback', 'error');
+            }
+        } catch(err) {
+            showToast('Network error occurred', 'error');
+        }
+    });
+</script>
+{% endblock %}

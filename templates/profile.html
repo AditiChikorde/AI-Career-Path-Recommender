@@ -1,0 +1,529 @@
+{% extends 'base.html' %}
+
+{% block extra_css %}
+<style>
+    .profile-shell {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 2.5rem;
+        border-radius: 20px;
+    }
+    .profile-hero {
+        display: grid;
+        grid-template-columns: 1.4fr 0.8fr;
+        gap: 1.5rem;
+        align-items: center;
+        margin-bottom: 2rem;
+    }
+    .intake-note {
+        background: rgba(215, 155, 69, 0.1);
+        border: 1px solid rgba(215, 155, 69, 0.22);
+        border-radius: 16px;
+        padding: 1.2rem;
+    }
+    .section-card {
+        padding: 1.5rem;
+        border-radius: 16px;
+        margin-bottom: 1.25rem;
+        background: rgba(15, 23, 42, 0.45);
+    }
+    .section-kicker {
+        color: var(--accent-primary);
+        font-size: 0.82rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        margin-bottom: 0.35rem;
+    }
+    .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+    }
+    .choice-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 0.85rem;
+        margin-top: 1rem;
+    }
+    .choice-card input {
+        display: none;
+    }
+    .choice-card span {
+        min-height: 86px;
+        display: block;
+        padding: 1rem;
+        border-radius: 14px;
+        border: 1px solid var(--glass-border);
+        background: rgba(245, 239, 227, 0.045);
+        cursor: pointer;
+        transition: var(--transition-fast);
+    }
+    .choice-card strong {
+        display: block;
+        margin-bottom: 0.25rem;
+        color: var(--text-main);
+    }
+    .choice-card small {
+        display: block;
+        color: var(--text-muted);
+        line-height: 1.35;
+    }
+    .choice-card input:checked + span {
+        border-color: var(--accent-primary);
+        box-shadow: 0 0 0 2px rgba(63, 183, 173, 0.14);
+        background: rgba(63, 183, 173, 0.09);
+    }
+    .hint-row {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-top: 0.75rem;
+    }
+    .hint-chip {
+        border: 1px solid var(--glass-border);
+        background: rgba(245, 239, 227, 0.055);
+        color: var(--text-muted);
+        padding: 0.25rem 0.6rem;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        cursor: pointer;
+    }
+    .skill-preview {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-top: 0.75rem;
+    }
+    .skill-preview span {
+        padding: 0.28rem 0.65rem;
+        border-radius: 999px;
+        background: rgba(215, 155, 69, 0.12);
+        border: 1px solid rgba(215, 155, 69, 0.24);
+        font-size: 0.85rem;
+    }
+    .skill-library {
+        margin-top: 1rem;
+        padding: 1rem;
+        border-radius: 14px;
+        border: 1px solid var(--glass-border);
+        background: rgba(0,0,0,0.18);
+    }
+    .skill-library-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.8rem;
+    }
+    .skill-search {
+        max-width: 320px;
+    }
+    .skill-topic-grid {
+        display: flex;
+        gap: 0.45rem;
+        flex-wrap: wrap;
+        max-height: 240px;
+        overflow-y: auto;
+        padding-right: 0.25rem;
+    }
+    .topic-chip {
+        border: 1px solid var(--glass-border);
+        background: rgba(245, 239, 227, 0.045);
+        color: var(--text-main);
+        padding: 0.35rem 0.7rem;
+        border-radius: 999px;
+        font-size: 0.84rem;
+        cursor: pointer;
+        transition: var(--transition-fast);
+    }
+    .topic-chip:hover,
+    .topic-chip.selected {
+        border-color: var(--accent-primary);
+        background: rgba(63, 183, 173, 0.1);
+        color: var(--accent-primary);
+    }
+    .skill-input-wrap {
+        position: relative;
+    }
+    .skill-suggestions {
+        position: absolute;
+        top: calc(100% + 0.4rem);
+        left: 0;
+        right: 0;
+        z-index: 50;
+        max-height: 230px;
+        overflow-y: auto;
+        border-radius: 12px;
+        border: 1px solid var(--glass-border);
+        background: rgba(5, 5, 8, 0.96);
+        box-shadow: var(--glass-shadow);
+        padding: 0.45rem;
+    }
+    .skill-suggestion-item {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.65rem 0.75rem;
+        border: 0;
+        border-radius: 8px;
+        color: var(--text-main);
+        background: transparent;
+        text-align: left;
+        cursor: pointer;
+        font-family: inherit;
+    }
+    .skill-suggestion-item:hover {
+        background: rgba(63, 183, 173, 0.1);
+        color: var(--accent-primary);
+    }
+    .skill-suggestion-item small {
+        color: var(--text-muted);
+        white-space: nowrap;
+    }
+    @media (max-width: 800px) {
+        .profile-hero,
+        .form-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-2">
+    <div class="glass-effect profile-shell">
+        <div class="profile-hero">
+            <div>
+                <p class="section-kicker">Career Intake</p>
+                <h2 style="font-size: 2.3rem; margin-bottom: 0.75rem;">Build Your AI Career Profile</h2>
+                <p class="text-muted">
+                    Tell us what you know, what you want, and where you want to apply AI. The next assessment will adapt to this profile instead of asking everyone the same questions.
+                </p>
+            </div>
+            <div class="intake-note">
+                <strong><i class="fa-solid fa-wand-magic-sparkles"></i> Better answers, better roadmap</strong>
+                <p class="text-muted" style="margin-top: 0.5rem;">Use real skills, coursework, projects, internships, papers, domain knowledge, or product work. Not every AI path is only coding.</p>
+            </div>
+        </div>
+
+        <form id="profile-form">
+            <section class="section-card glass-effect">
+                <p class="section-kicker">Step 1</p>
+                <h3 class="mb-1">Education & Context</h3>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label">Current Education Level</label>
+                        <select class="form-control" id="edu-degree" required>
+                            <option value="" disabled selected>Select your education level</option>
+                            <option value="High School">High School</option>
+                            <option value="Secondary School">Secondary School</option>
+                            <option value="Diploma">Diploma</option>
+                            <option value="Bachelor">Bachelor's Degree</option>
+                            <option value="Master">Master's Degree</option>
+                            <option value="PhD">Ph.D.</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Field of Study / Domain</label>
+                        <input type="text" class="form-control" id="edu-field" required placeholder="Computer Science, Mathematics, Commerce, Biology, Design">
+                    </div>
+                </div>
+            </section>
+
+            <section class="section-card glass-effect">
+                <p class="section-kicker">Step 2</p>
+                <h3 class="mb-1">Current Stage</h3>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label">Which best describes you?</label>
+                        <select class="form-control" id="current-role" required>
+                            <option value="" disabled selected>Select your current stage</option>
+                            <option value="Student">Student / Recent Graduate</option>
+                            <option value="Professional">Working Professional</option>
+                            <option value="Career Switcher">Career Switcher</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="experience-years-group">
+                        <label class="form-label">Professional Experience</label>
+                        <select class="form-control" id="experience-years">
+                            <option value="" disabled selected>Select experience</option>
+                            <option value="0-1">0 - 1 Years</option>
+                            <option value="1-3">1 - 3 Years</option>
+                            <option value="3-5">3 - 5 Years</option>
+                            <option value="5+">5+ Years</option>
+                        </select>
+                    </div>
+                </div>
+                <p id="student-note" class="text-muted d-none">Experience is hidden for students. Your roadmap will use education, interests, skills, projects, and assessment evidence instead.</p>
+            </section>
+
+            <section class="section-card glass-effect">
+                <p class="section-kicker">Step 3</p>
+                <h3 class="mb-1">Skills & Evidence</h3>
+                <div class="form-group">
+                    <label class="form-label">Your Current Skills</label>
+                    <div class="skill-input-wrap">
+                        <input type="text" class="form-control" id="skills-input" required autocomplete="off" placeholder="Start typing, then use comma: Python, SQL, research papers">
+                        <div id="skill-suggestions" class="skill-suggestions d-none"></div>
+                    </div>
+                    <small class="text-muted" style="display: block; margin-top: 0.5rem;">
+                        Add technical, research, domain, product, communication, and governance skills. After each comma, the next word will show matching suggestions.
+                    </small>
+                    <div class="hint-row">
+                        <button type="button" class="hint-chip" onclick="addSkillHint('Python, SQL, Statistics')">Data basics</button>
+                        <button type="button" class="hint-chip" onclick="addSkillHint('Research Papers, Experiment Design, Mathematics')">Research</button>
+                        <button type="button" class="hint-chip" onclick="addSkillHint('Stakeholder Management, Product Roadmap, Market Research')">AI PM</button>
+                        <button type="button" class="hint-chip" onclick="addSkillHint('AI Ethics, Data Privacy, Bias Testing')">Ethics</button>
+                    </div>
+                    <div class="skill-library">
+                        <div class="skill-library-header">
+                            <div>
+                                <strong>Suggested topics library</strong>
+                                <p class="text-muted" style="font-size: 0.9rem;">Click any topic to add it. Search filters across technical, research, product, domain, and governance skills.</p>
+                            </div>
+                            <input type="text" class="form-control skill-search" id="skill-search" placeholder="Search topics...">
+                        </div>
+                        <div id="skill-library-grid" class="skill-topic-grid"></div>
+                    </div>
+                    <div id="skills-tags" class="skill-preview"></div>
+                </div>
+            </section>
+
+            <section class="section-card glass-effect">
+                <p class="section-kicker">Step 4</p>
+                <h3 class="mb-1">Preferred AI Career Direction</h3>
+                <p class="text-muted">Pick one or more paths. Your assessment will prioritize these areas.</p>
+                <div class="choice-grid">
+                    <label class="choice-card"><input type="checkbox" name="interest" value="Machine Learning"><span><strong>Machine Learning</strong><small>Model building, training, evaluation, production ML.</small></span></label>
+                    <label class="choice-card"><input type="checkbox" name="interest" value="Data Science"><span><strong>Data Science</strong><small>Insights, analytics, prediction, experimentation.</small></span></label>
+                    <label class="choice-card"><input type="checkbox" name="interest" value="Data Engineering"><span><strong>Data Engineering</strong><small>Pipelines, warehouses, data quality, big data.</small></span></label>
+                    <label class="choice-card"><input type="checkbox" name="interest" value="Operations"><span><strong>MLOps / Operations</strong><small>Deployment, monitoring, cloud, model reliability.</small></span></label>
+                    <label class="choice-card"><input type="checkbox" name="interest" value="NLP"><span><strong>NLP / GenAI</strong><small>LLMs, RAG, chatbots, semantic search.</small></span></label>
+                    <label class="choice-card"><input type="checkbox" name="interest" value="Computer Vision"><span><strong>Computer Vision</strong><small>Images, video, detection, medical or industrial vision.</small></span></label>
+                    <label class="choice-card"><input type="checkbox" name="interest" value="Robotics"><span><strong>Robotics</strong><small>ROS, control, sensors, autonomous systems.</small></span></label>
+                    <label class="choice-card"><input type="checkbox" name="interest" value="Management"><span><strong>AI Product Management</strong><small>Strategy, requirements, ROI, user problems.</small></span></label>
+                    <label class="choice-card"><input type="checkbox" name="interest" value="Ethics"><span><strong>AI Ethics & Governance</strong><small>Bias, privacy, policy, responsible AI.</small></span></label>
+                    <label class="choice-card"><input type="checkbox" name="interest" value="Research"><span><strong>AI Research</strong><small>Papers, experiments, theory, novel methods.</small></span></label>
+                </div>
+            </section>
+
+            <section class="section-card glass-effect">
+                <p class="section-kicker">Step 5</p>
+                <h3 class="mb-1">Target Industry</h3>
+                <p class="text-muted">Choose where you want to apply AI. This adds industry-specific questions only when relevant to your path.</p>
+                <div class="choice-grid">
+                    <label class="choice-card"><input type="checkbox" name="industry" value="Finance"><span><strong>Finance & FinTech</strong><small>Fraud, risk, forecasting, compliance.</small></span></label>
+                    <label class="choice-card"><input type="checkbox" name="industry" value="Healthcare"><span><strong>Healthcare & Biotech</strong><small>Medical data, imaging, privacy, bioinformatics.</small></span></label>
+                    <label class="choice-card"><input type="checkbox" name="industry" value="E-commerce"><span><strong>E-commerce & Retail</strong><small>Recommendations, pricing, customer intelligence.</small></span></label>
+                    <label class="choice-card"><input type="checkbox" name="industry" value="Automotive"><span><strong>Automotive</strong><small>Autonomous systems, perception, edge AI.</small></span></label>
+                    <label class="choice-card"><input type="checkbox" name="industry" value="Tech"><span><strong>Core Tech</strong><small>AI platforms, SaaS, developer tools, product AI.</small></span></label>
+                </div>
+            </section>
+
+            <button type="submit" class="btn btn-primary mt-2" style="width: 100%; padding: 1rem;">Save Profile & Start Adaptive Assessment</button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const skillsInput = document.getElementById('skills-input');
+const suggestionsBox = document.getElementById('skill-suggestions');
+const SKILL_LIBRARY = [
+    'Python', 'R', 'SQL', 'Java', 'C++', 'JavaScript', 'TypeScript', 'Scala', 'Go', 'Shell Scripting',
+    'Data Structures', 'Algorithms', 'OOP', 'Git', 'Linux', 'APIs', 'Flask', 'FastAPI',
+    'Statistics', 'Probability', 'Linear Algebra', 'Calculus', 'Optimization', 'Bayesian Inference',
+    'Pandas', 'NumPy', 'Scipy', 'Data Cleaning', 'Data Visualization', 'Tableau', 'Power BI', 'Excel',
+    'Machine Learning', 'Supervised Learning', 'Unsupervised Learning', 'Feature Engineering', 'Model Evaluation',
+    'Experimentation', 'A/B Testing', 'Scikit-Learn', 'XGBoost', 'Random Forest', 'Hyperparameter Tuning',
+    'Deep Learning', 'Neural Networks', 'PyTorch', 'TensorFlow', 'Keras', 'CNNs', 'RNNs', 'Transformers',
+    'LLMs', 'Prompt Engineering', 'RAG', 'Vector Databases', 'Embeddings', 'HuggingFace', 'LangChain',
+    'LlamaIndex', 'Semantic Search', 'Tokenization', 'Text Preprocessing', 'Chatbot Design',
+    'OpenCV', 'YOLO', 'Object Detection', 'Image Segmentation', 'Transfer Learning', 'GANs', 'Diffusion Models',
+    'Apache Spark', 'Hadoop', 'Kafka', 'Flink', 'Airflow', 'dbt', 'ETL', 'Data Warehousing', 'Snowflake',
+    'BigQuery', 'Redshift', 'PostgreSQL', 'MongoDB', 'Redis', 'Cassandra', 'Data Modeling', 'Data Quality',
+    'Docker', 'Kubernetes', 'MLflow', 'DVC', 'CI/CD', 'AWS', 'Azure', 'Google Cloud', 'Vertex AI',
+    'SageMaker', 'Terraform', 'Model Monitoring', 'Drift Detection', 'Prometheus', 'Grafana',
+    'ROS', 'ROS2', 'Gazebo', 'Path Planning', 'SLAM', 'Sensor Fusion', 'Control Systems', 'PID Controllers',
+    'Edge AI', 'Jetson Nano', 'Simulation', 'Autonomous Systems',
+    'Research Papers', 'Experiment Design', 'Baseline Comparison', 'Reproducibility', 'Error Analysis',
+    'Research Writing', 'Literature Review', 'Mathematical Reasoning', 'Technical Documentation',
+    'AI Strategy', 'Product Roadmap', 'Stakeholder Management', 'Market Research', 'User Research',
+    'Product Requirements', 'ROI Calculation', 'Agile', 'Scrum', 'Leadership', 'Communication',
+    'AI Ethics', 'Responsible AI', 'Data Privacy', 'Bias Testing', 'Fairness', 'Explainability',
+    'AI Governance', 'Risk Assessment', 'Model Cards', 'Compliance', 'GDPR', 'HIPAA',
+    'Finance AI', 'Fraud Detection', 'Risk Scoring', 'Time-Series Forecasting', 'Algorithmic Trading',
+    'Healthcare AI', 'Medical Imaging', 'Bioinformatics', 'Clinical Workflows',
+    'Recommendation Systems', 'Customer Segmentation', 'Dynamic Pricing', 'E-commerce Analytics',
+    'Automotive AI', 'Perception', 'Edge Deployment'
+];
+
+function renderSkillPreview() {
+    const skills = skillsInput.value.split(',').map(s => s.trim()).filter(Boolean);
+    document.getElementById('skills-tags').innerHTML = skills.map(skill => `<span>${skill}</span>`).join('');
+    renderSkillLibrary();
+    renderInlineSuggestions();
+}
+
+function addSkillHint(text) {
+    const existing = skillsInput.value.split(',').map(s => s.trim()).filter(Boolean);
+    const additions = text.split(',').map(s => s.trim()).filter(Boolean);
+    const merged = [...new Set([...existing, ...additions])];
+    skillsInput.value = merged.join(', ');
+    renderSkillPreview();
+}
+
+function currentSkillToken() {
+    const parts = skillsInput.value.split(',');
+    return parts[parts.length - 1].trim().toLowerCase();
+}
+
+function selectedSkillSet() {
+    return new Set(skillsInput.value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
+}
+
+function skillGroup(topic) {
+    const lower = topic.toLowerCase();
+    if (['ai ethics', 'responsible ai', 'data privacy', 'bias testing', 'fairness', 'explainability', 'ai governance', 'risk assessment', 'model cards', 'compliance', 'gdpr', 'hipaa'].includes(lower)) return 'Ethics';
+    if (['research papers', 'experiment design', 'baseline comparison', 'reproducibility', 'error analysis', 'research writing', 'literature review', 'mathematical reasoning'].includes(lower)) return 'Research';
+    if (['ai strategy', 'product roadmap', 'stakeholder management', 'market research', 'user research', 'product requirements', 'roi calculation', 'agile', 'scrum', 'leadership', 'communication'].includes(lower)) return 'Product';
+    if (['finance ai', 'fraud detection', 'risk scoring', 'time-series forecasting', 'algorithmic trading', 'healthcare ai', 'medical imaging', 'bioinformatics', 'clinical workflows', 'recommendation systems', 'customer segmentation', 'dynamic pricing', 'e-commerce analytics', 'automotive ai', 'perception', 'edge deployment'].includes(lower)) return 'Industry';
+    return 'Technical';
+}
+
+function renderInlineSuggestions() {
+    const token = currentSkillToken();
+    const selected = selectedSkillSet();
+    const matches = SKILL_LIBRARY
+        .filter(topic => !selected.has(topic.toLowerCase()))
+        .filter(topic => !token || topic.toLowerCase().includes(token))
+        .slice(0, 10);
+
+    if (!document.activeElement || document.activeElement !== skillsInput || matches.length === 0) {
+        suggestionsBox.classList.add('d-none');
+        suggestionsBox.innerHTML = '';
+        return;
+    }
+
+    suggestionsBox.innerHTML = matches.map(topic => `
+        <button type="button" class="skill-suggestion-item" onclick="chooseSkillSuggestion('${topic.replace(/'/g, "\\'")}')">
+            <span>${topic}</span>
+            <small>${skillGroup(topic)}</small>
+        </button>
+    `).join('');
+    suggestionsBox.classList.remove('d-none');
+}
+
+function chooseSkillSuggestion(topic) {
+    const parts = skillsInput.value.split(',');
+    parts[parts.length - 1] = ` ${topic}`;
+    const cleaned = [...new Set(parts.map(s => s.trim()).filter(Boolean))];
+    skillsInput.value = `${cleaned.join(', ')}, `;
+    skillsInput.focus();
+    renderSkillPreview();
+}
+
+function renderSkillLibrary() {
+    const query = (document.getElementById('skill-search')?.value || '').trim().toLowerCase();
+    const selected = new Set(skillsInput.value.split(',').map(s => s.trim().toLowerCase()).filter(Boolean));
+    const topics = SKILL_LIBRARY
+        .filter(topic => !query || topic.toLowerCase().includes(query))
+        .slice(0, 140);
+    document.getElementById('skill-library-grid').innerHTML = topics.map(topic => {
+        const isSelected = selected.has(topic.toLowerCase());
+        return `<button type="button" class="topic-chip ${isSelected ? 'selected' : ''}" onclick="addSkillHint('${topic.replace(/'/g, "\\'")}')">${topic}</button>`;
+    }).join('');
+}
+
+skillsInput.addEventListener('input', renderSkillPreview);
+skillsInput.addEventListener('focus', renderInlineSuggestions);
+skillsInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+        suggestionsBox.classList.add('d-none');
+    }
+});
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('.skill-input-wrap')) {
+        suggestionsBox.classList.add('d-none');
+    }
+});
+document.getElementById('skill-search').addEventListener('input', renderSkillLibrary);
+renderSkillLibrary();
+
+document.getElementById('profile-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const degree = document.getElementById('edu-degree').value;
+    const field = document.getElementById('edu-field').value.trim();
+    const skills = skillsInput.value.split(',').map(s => s.trim()).filter(Boolean);
+    const currentRole = document.getElementById('current-role').value;
+    const experienceSelect = document.getElementById('experience-years');
+    const experienceYears = currentRole === 'Student' ? 'none' : experienceSelect.value;
+    const interests = Array.from(document.querySelectorAll('input[name="interest"]:checked')).map(cb => cb.value);
+    const industries = Array.from(document.querySelectorAll('input[name="industry"]:checked')).map(cb => cb.value);
+
+    if (currentRole !== 'Student' && !experienceYears) {
+        showToast('Please select your professional experience.', 'error');
+        return;
+    }
+    if (skills.length < 2) {
+        showToast('Add at least two skills or strengths so the roadmap has enough signal.', 'warning');
+        return;
+    }
+    if (!interests.length) {
+        showToast('Select at least one AI career direction.', 'warning');
+        return;
+    }
+
+    const profileData = {
+        education: { degree, field },
+        experience: { role: currentRole, years: experienceYears },
+        skills,
+        interests,
+        industries
+    };
+
+    try {
+        const res = await fetch('/api/profile', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(profileData)
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+            showToast(data.message, 'success');
+            setTimeout(() => { window.location.href = '/assessment'; }, 1000);
+        } else {
+            showToast(data.error || 'Failed to save profile', 'error');
+        }
+    } catch (err) {
+        showToast('Network error occurred', 'error');
+    }
+});
+
+function syncExperienceVisibility() {
+    const role = document.getElementById('current-role').value;
+    const group = document.getElementById('experience-years-group');
+    const note = document.getElementById('student-note');
+    const expSelect = document.getElementById('experience-years');
+    if (role === 'Student') {
+        group.classList.add('d-none');
+        note.classList.remove('d-none');
+        expSelect.required = false;
+        expSelect.value = '';
+    } else {
+        group.classList.remove('d-none');
+        note.classList.add('d-none');
+        expSelect.required = true;
+    }
+}
+
+document.getElementById('current-role').addEventListener('change', syncExperienceVisibility);
+syncExperienceVisibility();
+</script>
+{% endblock %}

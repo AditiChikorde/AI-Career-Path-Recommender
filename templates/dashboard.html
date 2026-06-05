@@ -1,0 +1,253 @@
+{% extends 'base.html' %}
+
+{% block extra_css %}
+<style>
+    .dashboard-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+        align-items: start;
+    }
+    .wide-card { grid-column: 1 / -1; }
+    .metric-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 0.75rem;
+    }
+    .metric {
+        background: rgba(245, 239, 227, 0.045);
+        border: 1px solid var(--glass-border);
+        border-radius: 12px;
+        padding: 1rem;
+    }
+    .resource-card {
+        background: rgba(0,0,0,0.22);
+        border: 1px solid var(--glass-border);
+        border-radius: 12px;
+        padding: 1rem;
+    }
+    .check-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+    }
+    .check-row input {
+        margin-top: 0.35rem;
+        transform: scale(1.15);
+    }
+    @media (max-width: 900px) {
+        .dashboard-grid { grid-template-columns: 1fr; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-2">
+    <div id="loading-state" class="text-center mt-4">
+        <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 3rem; color: var(--accent-primary);"></i>
+        <h2 class="mt-2 text-muted">Loading your roadmap...</h2>
+    </div>
+
+    <div id="dashboard-content" class="d-none">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem; flex-wrap: wrap; gap: 1rem;">
+            <div>
+                <h1 style="font-size: 2.4rem; margin-bottom: 0.5rem;">Welcome back, <span id="user-name" class="highlight"></span></h1>
+                <p class="text-muted">Your AI career roadmap now includes role context, skill gaps, courses, projects, and progress.</p>
+            </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <a href="/profile" class="btn btn-outline">Update Profile</a>
+                <a href="/assessment" class="btn btn-outline">Retake Assessment</a>
+                <a href="/api/report/download" class="btn btn-primary"><i class="fa-solid fa-file-pdf"></i> Download PDF</a>
+                <a href="/feedback" class="btn btn-outline">Feedback</a>
+            </div>
+        </div>
+
+        <div class="dashboard-grid">
+            <section class="glass-effect wide-card" style="padding: 2rem; border-radius: 16px;">
+                <p class="text-muted" style="margin-bottom: 0.35rem;">Recommended role</p>
+                <h2 id="target-career" class="highlight" style="font-size: 2.2rem; margin-bottom: 0.75rem;">Loading...</h2>
+                <p id="career-description" style="font-size: 1.05rem; max-width: 900px;"></p>
+                <p id="career-day" class="text-muted mt-1"></p>
+
+                <div class="mt-2">
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.4rem;">
+                        <strong>Confidence Score</strong>
+                        <strong id="confidence-text" style="color: var(--success);">0%</strong>
+                    </div>
+                    <div style="width: 100%; height: 10px; background: rgba(245,239,227,0.11); border-radius: 999px; overflow: hidden;">
+                        <div id="confidence-bar" style="height: 100%; width: 0%; background: var(--success); transition: width 1s ease-out;"></div>
+                    </div>
+                </div>
+
+                <div id="alt-pills" class="mt-2" style="display: flex; gap: 0.5rem; flex-wrap: wrap;"></div>
+            </section>
+
+            <section class="glass-effect" style="padding: 1.5rem; border-radius: 16px;">
+                <h3 class="mb-1"><i class="fa-solid fa-chart-line" style="color: var(--accent-primary);"></i> Why this match?</h3>
+                <div id="score-breakdown" class="metric-grid"></div>
+                <p id="model-used" class="text-muted mt-1" style="font-size: 0.9rem;"></p>
+            </section>
+
+            <section class="glass-effect" style="padding: 1.5rem; border-radius: 16px;">
+                <h3 class="mb-1"><i class="fa-solid fa-list-check" style="color: var(--accent-secondary);"></i> Progress</h3>
+                <h2 id="progress-percent" style="font-size: 2rem;">0%</h2>
+                <p id="progress-text" class="text-muted"></p>
+                <div style="width: 100%; height: 8px; background: rgba(245,239,227,0.11); border-radius: 999px; overflow: hidden; margin-top: 0.75rem;">
+                    <div id="progress-bar" style="height: 100%; width: 0%; background: var(--accent-tertiary); transition: width 1s ease-out;"></div>
+                </div>
+            </section>
+
+            <section class="glass-effect" style="padding: 1.5rem; border-radius: 16px;">
+                <h3 class="mb-1"><i class="fa-solid fa-triangle-exclamation" style="color: var(--warning);"></i> Skill Gaps</h3>
+                <ul id="skills-list" style="list-style: none;"></ul>
+            </section>
+
+            <section class="glass-effect" style="padding: 1.5rem; border-radius: 16px;">
+                <h3 class="mb-1"><i class="fa-solid fa-id-card" style="color: var(--accent-primary);"></i> Profile Signals</h3>
+                <div id="profile-signals"></div>
+            </section>
+
+            <section class="glass-effect wide-card" style="padding: 1.5rem; border-radius: 16px;">
+                <h3 class="mb-1"><i class="fa-solid fa-graduation-cap" style="color: var(--accent-tertiary);"></i> Courses & Certifications</h3>
+                <div id="learning-path-list" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;"></div>
+            </section>
+
+            <section class="glass-effect wide-card" style="padding: 1.5rem; border-radius: 16px;">
+                <h3 class="mb-1"><i class="fa-solid fa-diagram-project" style="color: var(--success);"></i> Portfolio Project Suggestions</h3>
+                <div id="project-list" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;"></div>
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let roadmapProgress = { completed: 0, total: 0 };
+
+function refreshProgressUI() {
+    const percent = roadmapProgress.total ? Math.round((roadmapProgress.completed / roadmapProgress.total) * 10000) / 100 : 0;
+    document.getElementById('progress-percent').innerText = `${percent}%`;
+    document.getElementById('progress-text').innerText = `${roadmapProgress.completed} of ${roadmapProgress.total} roadmap items completed`;
+    document.getElementById('progress-bar').style.width = `${percent}%`;
+}
+
+async function setProgress(type, id, completed, checkbox) {
+    roadmapProgress.completed += completed ? 1 : -1;
+    roadmapProgress.completed = Math.max(0, Math.min(roadmapProgress.completed, roadmapProgress.total));
+    refreshProgressUI();
+
+    try {
+        const res = await fetch('/api/progress', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type, id, completed })
+        });
+        if (!res.ok) throw new Error('Progress save failed');
+        showToast('Progress updated', 'success');
+    } catch (err) {
+        if (checkbox) checkbox.checked = !completed;
+        roadmapProgress.completed += completed ? -1 : 1;
+        roadmapProgress.completed = Math.max(0, Math.min(roadmapProgress.completed, roadmapProgress.total));
+        refreshProgressUI();
+        showToast('Could not update progress', 'error');
+    }
+}
+
+function pills(items) {
+    return (items || []).map(item => `<span style="background: rgba(245,239,227,0.07); border: 1px solid var(--glass-border); padding: 0.3rem 0.7rem; border-radius: 999px;">${item}</span>`).join('');
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        const res = await fetch('/api/dashboard');
+        const data = await res.json();
+        if (!res.ok) {
+            if (res.status === 401) window.location.href = '/login';
+            return;
+        }
+        if (!data.profile_completed) { window.location.href = '/profile'; return; }
+        if (!data.assessment_completed) { window.location.href = '/assessment'; return; }
+
+        const rec = data.career_recommendation;
+        const career = rec.career || {};
+        document.getElementById('user-name').innerText = data.name;
+        document.getElementById('target-career').innerText = rec.primary_recommendation;
+        document.getElementById('career-description').innerText = career.description || '';
+        document.getElementById('career-day').innerText = career.day_to_day ? `Typical work: ${career.day_to_day}` : '';
+        document.getElementById('model-used').innerText = `Scoring method: ${rec.model_used || 'Weighted recommendation model'}`;
+
+        setTimeout(() => {
+            document.getElementById('confidence-bar').style.width = `${rec.confidence_score}%`;
+            document.getElementById('confidence-text').innerText = `${rec.confidence_score}% Match`;
+            document.getElementById('progress-bar').style.width = `${data.progress.percent}%`;
+        }, 300);
+
+        document.getElementById('alt-pills').innerHTML = (rec.alternative_recommendations || []).map(alt =>
+            `<span style="background: rgba(215,155,69,0.12); border: 1px solid rgba(215,155,69,0.22); padding: 0.35rem 0.8rem; border-radius: 999px;">Alternative: ${alt.title} (${alt.confidence_score}%)</span>`
+        ).join('');
+
+        document.getElementById('score-breakdown').innerHTML = Object.entries(rec.score_breakdown || {}).map(([key, value]) => `
+            <div class="metric">
+                <p class="text-muted" style="font-size: 0.85rem;">${key.replace('_', ' ')}</p>
+                <strong>${value}</strong>
+            </div>
+        `).join('');
+
+        roadmapProgress = {
+            completed: data.progress.completed_count || 0,
+            total: data.progress.total_items || 0
+        };
+        refreshProgressUI();
+
+        const gaps = data.skill_gaps || [];
+        document.getElementById('skills-list').innerHTML = gaps.length ? gaps.map(gap => `
+            <li style="padding: 0.65rem 0; border-bottom: 1px solid var(--glass-border); display: flex; justify-content: space-between;">
+                <span>${gap}</span><span style="color: var(--warning); font-weight: 700;">Missing</span>
+            </li>
+        `).join('') : `<li class="text-muted">No major skill gaps detected.</li>`;
+
+        const profile = data.profile || {};
+        document.getElementById('profile-signals').innerHTML = `
+            <p><strong>Education:</strong> ${profile.education?.degree || '-'} in ${profile.education?.field || '-'}</p>
+            <p><strong>Experience:</strong> ${profile.experience?.role || '-'} (${profile.experience?.years || '-'})</p>
+            <p class="mt-1"><strong>Interests:</strong></p><div style="display:flex;gap:.5rem;flex-wrap:wrap;">${pills(profile.interests)}</div>
+            <p class="mt-1"><strong>Industries:</strong></p><div style="display:flex;gap:.5rem;flex-wrap:wrap;">${pills(profile.industries)}</div>
+        `;
+
+        document.getElementById('learning-path-list').innerHTML = (data.learning_path || []).map(item => `
+            <div class="resource-card">
+                <label class="check-row">
+                    <input type="checkbox" ${item.completed ? 'checked' : ''} onchange="setProgress('resource', '${item.id}', this.checked, this)">
+                    <span>
+                        <strong>${item.name}</strong>
+                        <small class="text-muted" style="display:block;">${item.skill} | ${item.platform} | ${item.type} | ${item.duration}</small>
+                    </span>
+                </label>
+            </div>
+        `).join('') || `<p class="text-muted">No courses needed yet.</p>`;
+
+        document.getElementById('project-list').innerHTML = (data.project_suggestions || []).map(item => `
+            <div class="resource-card">
+                <label class="check-row">
+                    <input type="checkbox" ${item.completed ? 'checked' : ''} onchange="setProgress('project', '${item.id}', this.checked, this)">
+                    <span>
+                        <strong>${item.title}</strong>
+                        <small class="text-muted" style="display:block;">${item.skill} | ${item.difficulty}</small>
+                        <p style="margin-top: 0.4rem;">${item.description}</p>
+                    </span>
+                </label>
+            </div>
+        `).join('') || `<p class="text-muted">No project suggestions needed yet.</p>`;
+
+        document.getElementById('loading-state').classList.add('d-none');
+        document.getElementById('dashboard-content').classList.remove('d-none');
+    } catch (err) {
+        document.getElementById('loading-state').innerHTML = `
+            <i class="fa-solid fa-triangle-exclamation" style="font-size: 3rem; color: var(--error);"></i>
+            <h2 class="mt-2 text-muted">Failed to load dashboard.</h2>
+        `;
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+
+{% block extra_css %}
+<style>
+    .assessment-shell {
+        max-width: 940px;
+        margin: 0 auto;
+        padding: 2.5rem;
+        border-radius: 18px;
+    }
+    .question-card {
+        margin-bottom: 1.4rem;
+        padding: 1.5rem;
+        border-radius: 14px;
+        background: rgba(15, 23, 42, 0.55);
+    }
+    .question-meta {
+        display: flex;
+        gap: 0.75rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.75rem;
+        color: var(--text-muted);
+        font-size: 0.85rem;
+    }
+    .answer-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 0.75rem;
+        margin-top: 1rem;
+    }
+    .answer-option input {
+        display: none;
+    }
+    .answer-option span {
+        display: block;
+        height: 100%;
+        padding: 0.9rem;
+        border: 1px solid var(--glass-border);
+        border-radius: 12px;
+        background: rgba(245, 239, 227, 0.045);
+        cursor: pointer;
+        transition: var(--transition-fast);
+    }
+    .answer-option strong {
+        display: block;
+        color: var(--text-main);
+        margin-bottom: 0.25rem;
+    }
+    .answer-option small {
+        color: var(--text-muted);
+        line-height: 1.35;
+        display: block;
+    }
+    .answer-option input:checked + span {
+        border-color: var(--accent-primary);
+        box-shadow: 0 0 0 2px rgba(63, 183, 173, 0.15);
+        background: rgba(63, 183, 173, 0.08);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-2">
+    <div class="glass-effect assessment-shell">
+        <h2 class="text-center mb-1">Professional Skill Readiness Assessment</h2>
+        <p class="text-center text-muted mb-2">
+            These questions adapt to your interests, industries, and experience. Choose the statement that best matches real evidence from your learning, projects, or work.
+        </p>
+
+        <div id="assessment-container">
+            <div class="text-center">
+                <i class="fa-solid fa-circle-notch fa-spin" style="font-size: 2rem; color: var(--accent-primary);"></i>
+                <p class="mt-1">Building your adaptive assessment...</p>
+            </div>
+        </div>
+
+        <form id="assessment-form" class="d-none">
+            <div id="questions-list"></div>
+            <button type="submit" class="btn btn-primary mt-2" style="width: 100%; padding: 1rem;">
+                Generate Professional Career Roadmap
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+    try {
+        const res = await fetch('/api/assessment/questions');
+        const questions = await res.json();
+        if (!res.ok) throw new Error(questions.error || 'Failed to load questions');
+
+        const container = document.getElementById('questions-list');
+        container.innerHTML = questions.map((q, index) => `
+            <div class="question-card glass-effect">
+                <div class="question-meta">
+                    <span><i class="fa-solid fa-layer-group"></i> ${q.category}</span>
+                    <span><i class="fa-solid fa-signal"></i> ${q.level || 'core'}</span>
+                </div>
+                <h3 style="font-size: 1.1rem; margin-bottom: 0.4rem;">${index + 1}. ${q.text}</h3>
+                <div class="answer-grid">
+                    ${(q.answer_options || []).map(option => `
+                        <label class="answer-option">
+                            <input type="radio" name="${q.qid}" value="${option.value}" required>
+                            <span>
+                                <strong>${option.label}</strong>
+                                <small>${option.description}</small>
+                            </span>
+                        </label>
+                    `).join('')}
+                </div>
+            </div>
+        `).join('');
+
+        document.getElementById('assessment-container').classList.add('d-none');
+        document.getElementById('assessment-form').classList.remove('d-none');
+    } catch (err) {
+        document.getElementById('assessment-container').innerHTML = `
+            <div class="text-center" style="color: var(--error);">
+                <i class="fa-solid fa-triangle-exclamation" style="font-size: 2rem;"></i>
+                <p class="mt-1">${err.message || 'Failed to load assessment. Please refresh.'}</p>
+            </div>
+        `;
+    }
+});
+
+document.getElementById('assessment-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    const responses = {};
+    for (const [key, value] of formData.entries()) {
+        responses[key] = parseInt(value, 10);
+    }
+
+    const btn = e.target.querySelector('button');
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Analyzing fit, gaps, projects, and roadmap...';
+    btn.disabled = true;
+
+    try {
+        const res = await fetch('/api/assessment/submit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ responses })
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+            showToast(data.message, 'success');
+            setTimeout(() => { window.location.href = '/dashboard'; }, 1200);
+        } else {
+            showToast(data.error || 'Failed to submit assessment', 'error');
+            btn.innerHTML = 'Generate Professional Career Roadmap';
+            btn.disabled = false;
+        }
+    } catch (err) {
+        showToast('Network error occurred', 'error');
+        btn.innerHTML = 'Generate Professional Career Roadmap';
+        btn.disabled = false;
+    }
+});
+</script>
+{% endblock %}

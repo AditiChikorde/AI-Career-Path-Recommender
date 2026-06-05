@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="hero container text-center mt-4">
+    <h1 style="font-size: 3.5rem; margin-bottom: 1rem;">
+        Discover Your Perfect <br>
+        <span class="highlight">AI Career Path</span>
+    </h1>
+    <p style="font-size: 1.25rem; color: var(--text-muted); max-width: 600px; margin: 0 auto 2rem auto;">
+        Unlock your potential with our intelligent assessment engine. We analyze your skills, interests, and education to recommend the best AI career trajectories for you.
+    </p>
+    <div style="display: flex; gap: 1rem; justify-content: center;">
+        <a href="/login" class="btn btn-primary" style="font-size: 1.1rem; padding: 1rem 2rem;">Get Started Now <i class="fa-solid fa-arrow-right"></i></a>
+        <a href="#how-it-works" class="btn btn-outline" style="font-size: 1.1rem; padding: 1rem 2rem;">Learn More</a>
+    </div>
+</div>
+
+<div class="features container mt-4 mb-4" id="how-it-works">
+    <h2 class="text-center mb-2" style="font-size: 2.5rem;">How It Works</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
+        
+        <div class="glass-effect" style="padding: 2rem; border-radius: 12px; text-align: center;">
+            <div style="width: 60px; height: 60px; background: rgba(63, 183, 173, 0.11); color: var(--accent-primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin: 0 auto 1.5rem auto;">
+                <i class="fa-solid fa-user-plus"></i>
+            </div>
+            <h3 style="margin-bottom: 1rem;">1. Create Profile</h3>
+            <p style="color: var(--text-muted);">Sign up and tell us about your educational background.</p>
+        </div>
+
+        <div class="glass-effect" style="padding: 2rem; border-radius: 12px; text-align: center;">
+            <div style="width: 60px; height: 60px; background: rgba(236, 72, 153, 0.1); color: var(--accent-secondary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin: 0 auto 1.5rem auto;">
+                <i class="fa-solid fa-clipboard-check"></i>
+            </div>
+            <h3 style="margin-bottom: 1rem;">2. Skill Assessment</h3>
+            <p style="color: var(--text-muted);">Take our quick assessment to evaluate your current skills and interests.</p>
+        </div>
+
+        <div class="glass-effect" style="padding: 2rem; border-radius: 12px; text-align: center;">
+            <div style="width: 60px; height: 60px; background: rgba(139, 92, 246, 0.1); color: var(--accent-tertiary); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin: 0 auto 1.5rem auto;">
+                <i class="fa-solid fa-route"></i>
+            </div>
+            <h3 style="margin-bottom: 1rem;">3. Get Roadmap</h3>
+            <p style="color: var(--text-muted);">Receive a personalized AI career recommendation with learning paths.</p>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

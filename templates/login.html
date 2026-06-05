@@ -1,0 +1,626 @@
+{% extends 'base.html' %}
+
+{% block extra_css %}
+<style>
+    .auth-wrapper {
+        min-height: calc(100vh - 80px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem 1rem;
+    }
+    .auth-card {
+        width: 100%;
+        max-width: 460px;
+        padding: 2.5rem;
+        border-radius: 16px;
+        animation: fadeInUp 0.4s ease;
+    }
+    @keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(30px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    .auth-tabs {
+        display: flex;
+        margin-bottom: 2rem;
+        border-bottom: 1px solid var(--glass-border);
+    }
+    .auth-tab {
+        flex: 1;
+        text-align: center;
+        padding: 0.85rem;
+        cursor: pointer;
+        color: var(--text-muted);
+        font-weight: 600;
+        font-size: 1rem;
+        transition: var(--transition-fast);
+        border-bottom: 2px solid transparent;
+        user-select: none;
+    }
+    .auth-tab.active {
+        color: var(--accent-primary);
+        border-bottom-color: var(--accent-primary);
+    }
+    .auth-title {
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-bottom: 0.4rem;
+    }
+    .auth-subtitle {
+        color: var(--text-muted);
+        margin-bottom: 1.8rem;
+        font-size: 0.95rem;
+    }
+    .submit-btn {
+        width: 100%;
+        padding: 0.9rem;
+        font-size: 1rem;
+        margin-top: 0.5rem;
+    }
+    .input-icon-wrap {
+        position: relative;
+    }
+    .input-icon-wrap i {
+        position: absolute;
+        left: 1rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--text-muted);
+        pointer-events: none;
+    }
+    .input-icon-wrap .form-control {
+        padding-left: 2.6rem;
+    }
+    /* Forgot Password Modal */
+    .modal-overlay {
+        position: fixed;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0, 0, 0, 0.7);
+        backdrop-filter: blur(8px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 2000;
+        animation: fadeIn 0.3s ease;
+    }
+    .modal-content {
+        width: 90%;
+        max-width: 420px;
+        padding: 2.5rem;
+        border-radius: 20px;
+        border: 1px solid var(--glass-border);
+        box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        position: relative;
+        animation: scaleUp 0.3s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes scaleUp { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+    
+    .otp-input-group {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin: 1.5rem 0;
+    }
+    .otp-input {
+        width: 45px;
+        height: 55px;
+        text-align: center;
+        font-size: 1.5rem;
+        font-weight: 700;
+        border-radius: 10px;
+        border: 2px solid var(--glass-border);
+        background: rgba(255,255,255,0.05);
+        color: white;
+    }
+    .otp-input:focus {
+        border-color: var(--accent-primary);
+        outline: none;
+        box-shadow: 0 0 10px var(--accent-glow);
+    }
+    .timer-text {
+        text-align: center;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        margin-top: 1rem;
+    }
+    .timer-highlight {
+        color: var(--accent-primary);
+        font-weight: 600;
+    }
+    .close-modal {
+        position: absolute;
+        top: 1.5rem;
+        right: 1.5rem;
+        color: var(--text-muted);
+        cursor: pointer;
+        font-size: 1.2rem;
+        transition: var(--transition-fast);
+    }
+    .close-modal:hover { color: white; }
+    /* Virtual Inbox Modal */
+    .inbox-modal {
+        max-width: 550px !important;
+        background: #f6f8fc !important; /* Gmail-like light grey */
+        color: #1f1f1f !important;
+        padding: 0 !important;
+        overflow: hidden;
+    }
+    .inbox-header {
+        background: #fff;
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid #e0e0e0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 600;
+    }
+    .inbox-body {
+        padding: 1.5rem;
+        min-height: 250px;
+    }
+    .email-meta {
+        font-size: 0.9rem;
+        color: #5e5e5e;
+        margin-bottom: 1.5rem;
+        border-bottom: 1px solid #f0f0f0;
+        padding-bottom: 0.5rem;
+    }
+    .email-content {
+        line-height: 1.6;
+        font-family: sans-serif;
+    }
+    .otp-display-box {
+        background: #e8f0fe;
+        color: #1a73e8;
+        padding: 1rem;
+        border-radius: 8px;
+        font-size: 2rem;
+        font-weight: 700;
+        text-align: center;
+        letter-spacing: 5px;
+        margin: 1.5rem 0;
+        border: 1px dashed #1a73e8;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="glass-effect auth-card">
+        <div class="auth-tabs">
+            <div class="auth-tab active" id="tab-login" onclick="switchTab('login')">
+                <i class="fa-solid fa-right-to-bracket"></i> Login
+            </div>
+            <div class="auth-tab" id="tab-register" onclick="switchTab('register')">
+                <i class="fa-solid fa-user-plus"></i> Register
+            </div>
+        </div>
+
+        <!-- ── Login Form ── -->
+        <form id="login-form" autocomplete="on">
+            <div class="auth-title">Welcome Back</div>
+            <p class="auth-subtitle">Sign in to continue your AI career journey.</p>
+
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <div class="input-icon-wrap">
+                    <i class="fa-solid fa-envelope"></i>
+                    <input type="email" class="form-control" id="login-email"
+                           placeholder="you@example.com" required autocomplete="email">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <div class="input-icon-wrap">
+                    <i class="fa-solid fa-lock"></i>
+                    <input type="password" class="form-control" id="login-password"
+                           placeholder="Your password" required autocomplete="current-password">
+                </div>
+            </div>
+            <button type="button" class="btn btn-outline" style="width: 100%; margin-bottom: 0.75rem;" onclick="openResetModal()">
+                Forgot password?
+            </button>
+            <button type="submit" class="btn btn-primary submit-btn" id="login-btn">
+                Sign In
+            </button>
+        </form>
+
+        <!-- ── Register Form ── -->
+        <form id="register-form" class="d-none" autocomplete="on">
+            <div class="auth-title">Create Account </div>
+            <p class="auth-subtitle">Join and discover your perfect AI career path.</p>
+
+            <div class="form-group">
+                <label class="form-label">Full Name</label>
+                <div class="input-icon-wrap">
+                    <i class="fa-solid fa-user"></i>
+                    <input type="text" class="form-control" id="reg-name"
+                           placeholder="Srushti Patil" required autocomplete="name">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <div class="input-icon-wrap">
+                    <i class="fa-solid fa-envelope"></i>
+                    <input type="email" class="form-control" id="reg-email"
+                           placeholder="you@example.com" required autocomplete="email">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <div class="input-icon-wrap">
+                    <i class="fa-solid fa-lock"></i>
+                    <input type="password" class="form-control" id="reg-password"
+                           placeholder="Min. 8 characters with letters and numbers" required minlength="8"
+                           autocomplete="new-password">
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary submit-btn" id="reg-btn">
+                Create Account
+            </button>
+        </form>
+    </div>
+</div>
+
+<!-- ── Forgot Password Modal ── -->
+<div class="modal-overlay" id="reset-modal">
+    <div class="glass-effect modal-content">
+        <i class="fa-solid fa-xmark close-modal" onclick="closeResetModal()"></i>
+        
+        <!-- Step 1: Email Request -->
+        <div id="reset-step-1">
+            <div class="auth-title">Forgot Password?</div>
+            <p class="auth-subtitle">No worries! Enter your email and we'll send you a 6-digit OTP to reset it.</p>
+            <div class="form-group">
+                <label class="form-label">Email Address</label>
+                <div class="input-icon-wrap">
+                    <i class="fa-solid fa-envelope"></i>
+                    <input type="email" class="form-control" id="reset-email" placeholder="you@example.com">
+                </div>
+            </div>
+            <button class="btn btn-primary submit-btn" onclick="handleSendOTP()" id="send-otp-btn">Send OTP</button>
+        </div>
+
+        <!-- Step 2: OTP Verification -->
+        <div id="reset-step-2" class="d-none">
+            <div class="auth-title">Verify OTP</div>
+            <p class="auth-subtitle">We've sent a code to <span id="display-reset-email" style="color: var(--accent-primary);"></span></p>
+            
+            <div class="otp-input-group">
+                <input type="text" class="otp-input" maxlength="1" onkeyup="moveFocus(this, 0, event)">
+                <input type="text" class="otp-input" maxlength="1" onkeyup="moveFocus(this, 1, event)">
+                <input type="text" class="otp-input" maxlength="1" onkeyup="moveFocus(this, 2, event)">
+                <input type="text" class="otp-input" maxlength="1" onkeyup="moveFocus(this, 3, event)">
+                <input type="text" class="otp-input" maxlength="1" onkeyup="moveFocus(this, 4, event)">
+                <input type="text" class="otp-input" maxlength="1" onkeyup="moveFocus(this, 5, event)">
+            </div>
+
+            <div class="timer-text">OTP expires in <span class="timer-highlight" id="timer">01:00</span></div>
+            <button class="btn btn-primary submit-btn" onclick="handleVerifyOTP()" id="verify-otp-btn" style="margin-top: 1.5rem;">Verify OTP</button>
+            <p class="text-center mt-3" style="font-size: 0.85rem;">
+                Didn't get it? <a href="#" onclick="handleSendOTP()" style="color: var(--accent-primary); text-decoration: none;">Resend OTP</a>
+            </p>
+        </div>
+
+        <!-- Step 3: New Password -->
+        <div id="reset-step-3" class="d-none">
+            <div class="auth-title">New Password</div>
+            <p class="auth-subtitle">Create a strong new password for your account.</p>
+            <div class="form-group">
+                <label class="form-label">New Password</label>
+                <div class="input-icon-wrap">
+                    <i class="fa-solid fa-lock"></i>
+                    <input type="password" class="form-control" id="new-password" placeholder="At least 8 chars">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Confirm New Password</label>
+                <div class="input-icon-wrap">
+                    <i class="fa-solid fa-lock"></i>
+                    <input type="password" class="form-control" id="confirm-new-password" placeholder="Repeat password">
+                </div>
+            </div>
+            <button class="btn btn-primary submit-btn" onclick="handleResetPassword()" id="reset-final-btn">Update Password</button>
+        </div>
+</div>
+</div>
+
+<!-- ── Virtual Inbox Modal (Demo Only) ── -->
+<div class="modal-overlay" id="inbox-modal">
+    <div class="modal-content inbox-modal">
+        <i class="fa-solid fa-xmark close-modal" onclick="closeInbox()" style="color: #5f6368; top: 1rem; right: 1rem;"></i>
+        <div class="inbox-header">
+            <i class="fa-solid fa-envelope" style="color: #d93025;"></i>
+            <span>Virtual Mail: AI Career Path</span>
+        </div>
+        <div class="inbox-body">
+            <div class="email-meta">
+                <div><strong>From:</strong> AI Career Support <support@borngenius.in></div>
+                <div><strong>To:</strong> <span id="inbox-to">user@example.com</span></div>
+                <div style="margin-top: 4px;"><strong>Subject:</strong> Your Password Reset OTP</div>
+            </div>
+            <div class="email-content">
+                <p>Hello,</p>
+                <p>We received a request to reset your password. Use the following One-Time Password (OTP) to proceed:</p>
+                <div class="otp-display-box" id="inbox-otp">000000</div>
+                <p>This code is valid for 1 minute. If you did not request this, please ignore this email.</p>
+                <p style="margin-top: 2rem; font-size: 0.85rem; color: #888;">Best regards,<br>AI Career Path Team</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+
+/* ── Modal & State Logic ── */
+let resetState = {
+    email: '',
+    otp: '',
+    timerInterval: null
+};
+
+function openInbox() {
+    document.getElementById('inbox-modal').style.display = 'flex';
+}
+
+function closeInbox() {
+    document.getElementById('inbox-modal').style.display = 'none';
+}
+
+function openResetModal() {
+    document.getElementById('reset-modal').style.display = 'flex';
+    document.getElementById('reset-step-1').classList.remove('d-none');
+    document.getElementById('reset-step-2').classList.add('d-none');
+    document.getElementById('reset-step-3').classList.add('d-none');
+    
+    // Autofill email if present in login
+    const loginEmail = document.getElementById('login-email').value;
+    if (loginEmail) document.getElementById('reset-email').value = loginEmail;
+}
+
+function closeResetModal() {
+    document.getElementById('reset-modal').style.display = 'none';
+    clearInterval(resetState.timerInterval);
+}
+
+function switchResetStep(step) {
+    [1, 2, 3].forEach(s => {
+        document.getElementById(`reset-step-${s}`).classList.toggle('d-none', s !== step);
+    });
+}
+
+function moveFocus(current, index, event) {
+    if (event.key === "Backspace" && current.value === "" && index > 0) {
+        document.querySelectorAll('.otp-input')[index - 1].focus();
+    } else if (current.value.length === 1 && index < 5) {
+        document.querySelectorAll('.otp-input')[index + 1].focus();
+    }
+}
+
+function startTimer() {
+    clearInterval(resetState.timerInterval);
+    let timeLeft = 60;
+    const timerDisplay = document.getElementById('timer');
+    
+    resetState.timerInterval = setInterval(() => {
+        timeLeft--;
+        const mins = Math.floor(timeLeft / 60);
+        const secs = timeLeft % 60;
+        timerDisplay.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        
+        if (timeLeft <= 0) {
+            clearInterval(resetState.timerInterval);
+            timerDisplay.textContent = "00:00";
+            showToast("OTP expired. Please resend.", "warning");
+        }
+    }, 1000);
+}
+
+/* ── API & Email Handlers ── */
+
+async function handleSendOTP() {
+    const email = document.getElementById('reset-email').value.trim();
+    if (!email) { showToast("Please enter your email", "warning"); return; }
+    
+    const btn = document.getElementById('send-otp-btn');
+    if (btn.disabled) return;
+    
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Sending OTP…';
+
+    try {
+        const res = await fetch('/api/password-reset/request', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email })
+        });
+        const data = await res.json();
+        
+        if (res.ok) {
+            resetState.email = email;
+            document.getElementById('display-reset-email').textContent = email;
+            
+            if (data.demo_mode) {
+                resetState.otp = data.otp;
+                document.getElementById('inbox-otp').textContent = data.otp;
+                document.getElementById('inbox-to').textContent = email;
+                
+                showToast("Demo Mode: OTP sent to Virtual Inbox!", "info");
+                setTimeout(openInbox, 1000); // Automatically show inbox after 1s
+            } else {
+                showToast(data.message, "success");
+            }
+            
+            switchResetStep(2);
+            startTimer();
+        } else {
+            showToast(data.error || "Reset failed", "error");
+        }
+    } catch (err) {
+        showToast("Connection error", "error");
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Send OTP';
+    }
+}
+
+async function handleVerifyOTP() {
+    const inputs = document.querySelectorAll('.otp-input');
+    let otp = "";
+    inputs.forEach(input => otp += input.value);
+    
+    if (otp.length < 6) { showToast("Please enter the full 6-digit OTP", "warning"); return; }
+    
+    const btn = document.getElementById('verify-otp-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Verifying…';
+
+    try {
+        const res = await fetch('/api/password-reset/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                email: resetState.email,
+                otp: otp
+            })
+        });
+        const data = await res.json();
+        
+        if (res.ok) {
+            resetState.otp = otp;
+            showToast("OTP verified!", "success");
+            switchResetStep(3);
+        } else {
+            showToast(data.error || "Invalid OTP", "error");
+        }
+    } catch (err) {
+        showToast("Connection error", "error");
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Verify OTP';
+    }
+}
+
+async function handleResetPassword() {
+    const pass = document.getElementById('new-password').value;
+    const confirm = document.getElementById('confirm-new-password').value;
+    
+    if (pass !== confirm) { showToast("Passwords do not match", "error"); return; }
+    if (pass.length < 8) { showToast("Password too short", "warning"); return; }
+
+    const btn = document.getElementById('reset-final-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Updating…';
+
+    try {
+        const res = await fetch('/api/password-reset/confirm', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                email: resetState.email,
+                otp: resetState.otp,
+                password: pass
+            })
+        });
+        const data = await res.json();
+        
+        if (res.ok) {
+            showToast(data.message, "success");
+            closeResetModal();
+            switchTab('login');
+        } else {
+            showToast(data.error || "Reset failed", "error");
+        }
+    } catch (err) {
+        showToast("Connection error", "error");
+    } finally {
+        btn.disabled = false;
+        btn.textContent = 'Update Password';
+    }
+}
+
+/* ── Existing Auth Logic ── */
+function switchTab(tab) {
+    ['login','register'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('active', t === tab);
+        document.getElementById(`${t}-form`).classList.toggle('d-none', t !== tab);
+    });
+}
+
+function redirectAfterAuth(user) {
+    if (!user.profile_completed)    { window.location.href = '/profile';    return; }
+    if (!user.assessment_completed) { window.location.href = '/assessment'; return; }
+    window.location.href = '/dashboard';
+}
+
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('login-btn');
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Signing in…';
+    btn.disabled = true;
+
+    try {
+        const res  = await fetch('/api/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                email:    document.getElementById('login-email').value.trim(),
+                password: document.getElementById('login-password').value
+            })
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+            showToast(data.message, 'success');
+            setTimeout(() => redirectAfterAuth(data.user), 800);
+        } else {
+            showToast(data.error || 'Login failed', 'error');
+            btn.innerHTML = 'Sign In';
+            btn.disabled = false;
+        }
+    } catch (err) {
+        console.error(err);
+        showToast('Could not reach the server. Is Flask running?', 'error');
+        btn.innerHTML = 'Sign In';
+        btn.disabled = false;
+    }
+});
+
+document.getElementById('register-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('reg-btn');
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Creating account…';
+    btn.disabled = true;
+
+    try {
+        const res  = await fetch('/api/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name:     document.getElementById('reg-name').value.trim(),
+                email:    document.getElementById('reg-email').value.trim(),
+                password: document.getElementById('reg-password').value
+            })
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+            showToast(data.message, 'success');
+            setTimeout(() => { window.location.href = '/profile'; }, 900);
+        } else {
+            showToast(data.error || 'Registration failed', 'error');
+            btn.innerHTML = 'Create Account';
+            btn.disabled = false;
+        }
+    } catch (err) {
+        console.error(err);
+        showToast('Could not reach the server. Is Flask running?', 'error');
+        btn.innerHTML = 'Create Account';
+        btn.disabled = false;
+    }
+});
+</script>
+{% endblock %}
