@@ -34,7 +34,7 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 try:
-    client = MongoClient(os.getenv("MONGO_URI", "mongodb://localhost:27017/"), serverSelectionTimeoutMS=5000)
+    client = MongoClient(os.getenv("MONGO_URI", "mongodb+srv://cluster1:bFidx3onWNnBYZMy@cluster1.cis0uvs.mongodb.net/"), serverSelectionTimeoutMS=5000)
     client.admin.command("ping")
     db = client[os.getenv("MONGO_DB", "ai_career_path")]
     users_collection = db["users"]
