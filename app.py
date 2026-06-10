@@ -23,7 +23,9 @@ from ml.recommendation import (
 
 app = Flask(__name__)
 CORS(app, supports_credentials=True)
-app.secret_key = os.getenv("SECRET_KEY", "dev-change-this-secret-key")
+app.secret_key = os.getenv("SECRET_KEY")
+if not app.secret_key:
+    print("WARNING: SECRET_KEY not set in environment. Sessions will not persist.")
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
@@ -36,13 +38,11 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 try:
     mongo_uri = os.getenv("MONGO_URI")
     if not mongo_uri:
-        # Fallback for development if not in .env, but warn in output
-        mongo_uri = "mongodb+srv://cluster1:bFidx3onWNnBYZMy@cluster1.cis0uvs.mongodb.net/"
-        print("WARNING: Using hardcoded MONGO_URI fallback.")
+        raise ValueError("MONGO_URI not set in environment")
     
     client = MongoClient(mongo_uri, serverSelectionTimeoutMS=5000)
     client.admin.command("ping")
-    db = client[os.getenv("MONGO_DB", "ai_career_path")]
+    db = client[os.getenv("MONGO_DB")]
     users_collection = db["users"]
     profiles_collection = db["user_profiles"]
     assessments_collection = db["user_assessments"]
@@ -179,10 +179,14 @@ def send_otp_email(target_email, otp):
     Sends a simple OTP email using Python's smtplib.
     Note: For Gmail, you'll need an 'App Password'.
     """
-    sender_email = os.getenv("SMTP_EMAIL", "your-email@gmail.com")
-    sender_password = os.getenv("SMTP_PASSWORD", "your-app-password")
-    smtp_server = os.getenv("SMTP_SERVER", "smtp.gmail.com")
-    smtp_port = int(os.getenv("SMTP_PORT", 587))
+    sender_email = os.getenv("SMTP_EMAIL") or os.getenv("EMAIL_USER")
+    sender_password = os.getenv("SMTP_PASSWORD") or os.getenv("EMAIL_PASSWORD")
+    smtp_server = os.getenv("SMTP_SERVER")
+    smtp_port = os.getenv("SMTP_PORT")
+    if smtp_port:
+        smtp_port = int(smtp_port)
+    else:
+        smtp_port = 587 # Safe default for port
 
     subject = "Your Password Reset OTP"
     body = f"Hello,\n\nYour OTP for password reset is: {otp}\n\nThis OTP is valid for 1 minute.\n\nIf you did not request this, please ignore this email."
