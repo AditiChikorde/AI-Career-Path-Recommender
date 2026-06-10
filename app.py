@@ -34,7 +34,13 @@ EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 try:
-    client = MongoClient(os.getenv("MONGO_URI", "mongodb+srv://cluster1:bFidx3onWNnBYZMy@cluster1.cis0uvs.mongodb.net/"), serverSelectionTimeoutMS=5000)
+    mongo_uri = os.getenv("MONGO_URI")
+    if not mongo_uri:
+        # Fallback for development if not in .env, but warn in output
+        mongo_uri = "mongodb+srv://cluster1:bFidx3onWNnBYZMy@cluster1.cis0uvs.mongodb.net/"
+        print("WARNING: Using hardcoded MONGO_URI fallback.")
+    
+    client = MongoClient(mongo_uri, serverSelectionTimeoutMS=5000)
     client.admin.command("ping")
     db = client[os.getenv("MONGO_DB", "ai_career_path")]
     users_collection = db["users"]
@@ -70,7 +76,7 @@ def db_ok():
 
 
 def utcnow():
-    return datetime.datetime.utcnow()
+    return datetime.datetime.now(datetime.UTC)
 
 
 def serialize_doc(doc):
